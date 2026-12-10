@@ -57,3 +57,9 @@ docker compose up -d
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+## Поддержать проект
+
+Если интеграция оказалась полезной, можно поддержать её дальнейшую разработку на Boosty.
+
+[![Boosty](https://img.shields.io/badge/Boosty-Поддержать-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko)

@@ -66,3 +66,9 @@ bash -n install.sh
 ```
 
 These are offline unit tests with mocked APIs. Validate with a real QSO before relying on this bridge for a large log.
+
+## Support the project
+
+If you find this integration useful, you can support its continued development on Boosty.
+
+[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko)
