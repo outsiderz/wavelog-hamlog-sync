@@ -1,6 +1,6 @@
 # Wavelog HAMLOG Sync
 
-[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate)
+[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate) [![DonationAlerts](https://img.shields.io/badge/DonationAlerts-Support-FF9B05?style=for-the-badge)](https://www.donationalerts.com/r/outsiderz)
 
 [Русский](README.ru.md)
 
@@ -71,6 +71,6 @@ These are offline unit tests with mocked APIs. Validate with a real QSO before r
 
 ## Support the project
 
-If you find this integration useful, you can support its continued development on Boosty.
+If you find this integration useful, you can support its continued development on Boosty or DonationAlerts.
 
-[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate)
+[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate) [![DonationAlerts](https://img.shields.io/badge/DonationAlerts-Support-FF9B05?style=for-the-badge)](https://www.donationalerts.com/r/outsiderz)
