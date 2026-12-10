@@ -1,5 +1,7 @@
 # Wavelog HAMLOG Sync
 
+[![Boosty](https://img.shields.io/badge/Boosty-Поддержать-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko)
+
 [English](README.md)
 
 Неофициальная односторонняя интеграция Wavelog → HAMLOG.online API v2. Кандидат первой версии 0.1.0. Python 3.10+ под Linux, без сторонних библиотек.
