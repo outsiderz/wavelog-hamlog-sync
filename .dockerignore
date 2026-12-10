@@ -1,0 +1,8 @@
+.git
+state
+__pycache__
+*.pyc
+.env
+wavelog.key
+tokens.json
+config.json

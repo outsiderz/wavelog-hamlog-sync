@@ -1,0 +1,7 @@
+{
+  "wavelog_url": "https://wavelog.example.org",
+  "station_id": 1,
+  "callsign": "N0CALL",
+  "device_name": "Linux bridge",
+  "interval": 60
+}

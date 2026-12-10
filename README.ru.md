@@ -1,0 +1,59 @@
+# Wavelog HAMLOG Sync
+
+[English](README.md)
+
+Неофициальная односторонняя интеграция Wavelog → HAMLOG.online API v2. Кандидат первой версии 0.1.0. Python 3.10+ под Linux, без сторонних библиотек.
+
+Передаёт новые QSO, хранит курсор, пересчитывает длину ADIF-полей в байтах UTF-8, последовательно обновляет одноразовые OAuth-токены. Авторизация HAMLOG через WWPass, без права удаления связей. При неопределённом результате обновления токена потребуется переподключение. Дубликаты сопоставляются сервером HAMLOG; гарантии exactly-once нет. При ошибке записи курсор не меняется, страница может быть отправлена повторно.
+
+## Установка на Linux / виртуальную машину Proxmox
+
+Выполнять внутри гостевой Linux, а не на гипервизоре. Установщик не перезаписывает существующую установку.
+
+```sh
+sudo bash install.sh
+sudoedit /var/lib/wavelog-hamlog-sync/config.json
+```
+
+Укажи адрес Wavelog, ID профиля станции и свой позывной. Создай ключ API Wavelog только для чтения. Используй HTTPS или доверенную локальную сеть.
+
+```sh
+sudo -u wavelog-sync bash -c 'umask 077; read -rsp "Wavelog API key: " k; echo; test -n "$k" && printf "%s" "$k" > /var/lib/wavelog-hamlog-sync/wavelog.key'
+sudo -u wavelog-sync python3 /opt/wavelog-hamlog-sync/sync.py connect
+```
+
+Открой выведенный адрес, введи код подключения, войди через WWPass, выбери свой позывной и предоставь доступ. После этого:
+
+```sh
+sudo systemctl start wavelog-hamlog-sync.service
+sudo journalctl -u wavelog-hamlog-sync.service -n 30
+sudo systemctl enable --now wavelog-hamlog-sync.timer
+```
+
+Таймер запускается через 60 секунд после окончания предыдущего сеанса. Для переподключения останови таймер, дождись окончания активного сервиса, снова выполни connect и включи таймер.
+
+## Docker
+
+```sh
+mkdir -m 700 state
+cp config.example.json state/config.json
+# Отредактируй state/config.json
+read -rsp 'Wavelog API key: ' k; echo
+(umask 077; printf '%s' "$k" > state/wavelog.key); unset k
+sudo chown -R 10001:10001 state
+sudo chmod 600 state/config.json state/wavelog.key
+docker compose build
+docker compose run --rm sync connect
+docker compose run --rm sync once
+docker compose up -d
+```
+
+Не запускай два экземпляра с одинаковыми токенами. Храни state отдельно от репозитория и обеспечь доступ UID 10001. При использовании rootless Docker права могут потребовать корректировки.
+
+## Ограничения
+
+Синхронизируются только новые ID, начиная с нуля. Редактирование и удаление старых QSO, подтверждения QSL, подпись HQSL не поддерживаются. Один профиль на экземпляр. Удаление курсора вызывает повторную отправку истории. Локальные тесты используют имитацию API; переносимую версию необходимо проверить в реальной среде.
+
+```sh
+python3 -m unittest discover -s tests -v
+```

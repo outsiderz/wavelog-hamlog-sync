@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+state/
+config.json
+wavelog.key
+tokens.json
+cursor.json
+refresh.pending
+backoff.json
+sync.lock
+*.tmp
+.env

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Wavelog HAMLOG bridge every minute
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+Unit=wavelog-hamlog-sync.service
+
+[Install]
+WantedBy=timers.target

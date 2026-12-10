@@ -1,0 +1,17 @@
+[Unit]
+Description=Wavelog to HAMLOG.online synchronization
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=wavelog-sync
+Group=wavelog-sync
+ExecStart=/usr/bin/python3 /opt/wavelog-hamlog-sync/sync.py once
+TimeoutStartSec=40min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/wavelog-hamlog-sync
