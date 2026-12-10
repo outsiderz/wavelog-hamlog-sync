@@ -1,6 +1,6 @@
 # Wavelog HAMLOG Sync
 
-[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko)
+[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate)
 
 [Русский](README.ru.md)
 
@@ -73,4 +73,4 @@ These are offline unit tests with mocked APIs. Validate with a real QSO before r
 
 If you find this integration useful, you can support its continued development on Boosty.
 
-[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko)
+[![Boosty](https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/alex_khmelenko/donate)
