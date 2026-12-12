@@ -5,12 +5,14 @@ import fcntl
 import json
 import os
 import re
+import socket
+import uuid
 import sys
 import time
 from pathlib import Path
 from urllib import error, parse, request
 
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 HAMLOG = 'https://hamlog.online/api/v2'
 ALLOWED = set('''STATION_CALLSIGN CALL QSO_DATE TIME_ON QSO_DATE_OFF TIME_OFF
 BAND FREQ MODE SUBMODE RST_SENT RST_RCVD NAME QTH GRIDSQUARE STATE CNTY CQZ
@@ -93,6 +95,14 @@ class ApiError(Exception):
         super().__init__(f'HTTP {status}')
 
 
+class ReauthorizationRequired(RuntimeError):
+    pass
+
+
+class RefreshDeferred(RuntimeError):
+    pass
+
+
 class NoRedirect(request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -169,17 +179,60 @@ class Bridge:
         raise RuntimeError('Device code expired; connect again')
 
     def access(self):
-        if self.pending.exists():
-            raise RuntimeError('Uncertain token refresh; reconnect explicitly')
         t = load(self.tokens)
+        if self.pending.exists():
+            pending = load(self.pending)
+            attempt = pending.get('attempt')
+            if attempt and t.get('refresh_attempt') == attempt:
+                # The replacement token was persisted before the process stopped.
+                self.pending.unlink()
+                print('Recovered completed OAuth refresh', flush=True)
+            else:
+                raise ReauthorizationRequired('OAuth refresh outcome uncertain; run connect')
         if time.time() < t.get('obtained_at',self.tokens.stat().st_mtime) + int(t['expires_in']) - 300:
             return t['access_token']
-        save(self.pending, {'started':time.time()})
-        new = api(HAMLOG+'/oauth/token', {'grant_type':'refresh_token','refresh_token':t['refresh_token']}, form=True)
+        attempt = uuid.uuid4().hex
+        save(self.pending, {'started':time.time(), 'attempt':attempt})
+        try:
+            new = api(HAMLOG+'/oauth/token', {'grant_type':'refresh_token','refresh_token':t['refresh_token']}, form=True)
+        except error.URLError as exc:
+            # DNS lookup failure or refused TCP connection means no HTTP request
+            # reached the token endpoint. Other transport failures are ambiguous.
+            if isinstance(exc.reason, (socket.gaierror, ConnectionRefusedError)):
+                save(self.backoff, {'until':time.time()+300})
+                self.pending.unlink()
+                raise RefreshDeferred('OAuth connection failed before request; retry in 300s') from None
+            raise
+        new['refresh_attempt'] = attempt
         self.store_tokens(new)
         self.pending.unlink()
         print('OAuth token refreshed', flush=True)
         return new['access_token']
+
+    def notify_reauthorization(self):
+        # Opt-in, local secret file. Do not log request URLs or response bodies.
+        if not self.pending.exists() or not (self.d/'telegram.json').is_file():
+            return
+        try:
+            pending = load(self.pending)
+            if pending.get('notified') or time.time() < pending.get('notify_after', 0):
+                return
+            pending['notify_after'] = time.time()+3600
+            save(self.pending, pending)
+            cfg = load(self.d/'telegram.json')
+            token = cfg['bot_token']
+            if not isinstance(token, str) or not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]+', token):
+                raise ValueError('Invalid bot token')
+            result = api('https://api.telegram.org/bot'+token+'/sendMessage', {
+                'chat_id':cfg['chat_id'],
+                'text':f'Wavelog HAMLOG Sync ({self.call}): OAuth reauthorization required. Run sync.py connect.'
+            })
+            if result.get('ok') is not True:
+                raise RuntimeError('Telegram delivery rejected')
+            pending['notified'] = True
+            save(self.pending, pending)
+        except Exception:
+            print('Telegram notification failed (details suppressed)', file=sys.stderr, flush=True)
 
     def sync(self):
         if self.backoff.exists() and time.time() < load(self.backoff)['until']:
@@ -228,14 +281,24 @@ def main():
             try:
                 bridge.sync()
             except ApiError as exc:
-                if exc.status in (429,503):
+                if exc.status in (429,503) and not bridge.pending.exists():
                     save(bridge.backoff, {'until':time.time()+max(60,exc.retry_after)})
-                print(f'Sync failed: {exc}',file=sys.stderr,flush=True)
+                print(f'Sync failed: HTTP {exc.status}',file=sys.stderr,flush=True)
+                if bridge.pending.exists():
+                    print('OAuth refresh outcome uncertain; reauthorize using connect',file=sys.stderr,flush=True)
+                    bridge.notify_reauthorization()
+                if args.command == 'once':
+                    raise SystemExit(1)
+            except RefreshDeferred as exc:
+                print(str(exc),file=sys.stderr,flush=True)
                 if args.command == 'once':
                     raise SystemExit(1)
             except Exception as exc:
                 # Avoid printing arbitrary exception payloads that may contain credentials.
                 print('Sync failed: '+type(exc).__name__,file=sys.stderr,flush=True)
+                if bridge.pending.exists():
+                    print('OAuth refresh outcome uncertain; reauthorize using connect',file=sys.stderr,flush=True)
+                    bridge.notify_reauthorization()
                 if args.command == 'once':
                     raise SystemExit(1)
             if args.command == 'once':
